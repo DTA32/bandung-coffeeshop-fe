@@ -249,16 +249,20 @@ export default function ExplorePage({
   // path filters would double up as query params under the unchanged path.
   const effectiveSearch: ExploreSearch = { ...search, ...appliedFilters }
 
-  // Zero results: once per navigation (cardsKey is the URL's splat + search),
-  // not on re-renders: deps are deliberately just cardsKey. Map toggling
-  // doesn't change cardsKey, so it won't refire.
+  // Zero results: once per result set, keyed on the splat + search minus the
+  // layout params (view/map_view don't change the results), so re-renders and
+  // grid/list/map switches don't refire it.
+  const resultsKey = JSON.stringify([
+    locationSplat,
+    { ...search, view: undefined, map_view: undefined },
+  ])
   useEffect(() => {
     if (data.total !== 0) return
     trackEvent('search_no_results', {
       surface: 'explore',
       ...exploreFilterParams(effectiveSearch, locationSplat),
     })
-  }, [cardsKey])
+  }, [resultsKey])
 
   // Weather filter → results-header phrasing ("12 cafes match rainy weather").
   // "current" reads the condition the backend resolved; explicit picks are
