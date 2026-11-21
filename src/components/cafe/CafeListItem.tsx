@@ -4,15 +4,22 @@ import { cn } from '@/lib/cn'
 import LocaleLink from '@/components/LocaleLink'
 import Image from '@/components/Image'
 import type { CafeListing } from '@/lib/api/search'
+import { trackEvent } from '@/lib/analytics'
+import type { CafeClickSource } from '@/lib/analytics'
 
 export default function CafeListItem({
   cafe,
+  source,
+  position,
   withBorder = false,
   openNewTab = false,
   className,
   style,
 }: {
   cafe: CafeListing
+  // Analytics: where the item is shown, and its 0-based index in that list.
+  source: CafeClickSource
+  position?: number
   withBorder?: boolean
   openNewTab?: boolean
   // Passed to the root link, e.g. for an enter animation and its delay.
@@ -53,10 +60,16 @@ export default function CafeListItem({
       )}
       style={style}
       title={linkTitle}
+      onClick={() =>
+        trackEvent('select_content', {
+          content_type: 'cafe',
+          content_id: cafe.id,
+          source,
+          position,
+        })
+      }
     >
-      <div
-        className="w-20 h-20 md:w-35 md:h-auto shrink-0 overflow-hidden rounded-l-lg bg-grove-light"
-      >
+      <div className="w-20 h-20 md:w-35 md:h-auto shrink-0 overflow-hidden rounded-l-lg bg-grove-light">
         {cafe.thumbnail && (
           <Image
             src={cafe.thumbnail}

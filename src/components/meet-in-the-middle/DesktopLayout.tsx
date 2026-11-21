@@ -83,6 +83,7 @@ export default function DesktopLayout({
       )}
       <MapView
         markers={markers}
+        source="mitm_map"
         midpoint={midpointPosition}
         cafes={cafeMarkers}
         resultsRadiusKm={resultsRadiusKm}
@@ -203,8 +204,13 @@ export default function DesktopLayout({
                   loading && 'opacity-50',
                 )}
               >
-                {results.cafes.map((cafe) => (
-                  <CafeListItem key={cafe.id} cafe={cafe} />
+                {results.cafes.map((cafe, i) => (
+                  <CafeListItem
+                    key={cafe.id}
+                    cafe={cafe}
+                    source="mitm_list"
+                    position={i}
+                  />
                 ))}
                 <ResultsListFooter
                   hasMore={hasMore}

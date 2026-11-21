@@ -10,8 +10,13 @@ export default function FeaturedCafes({ cafes }: { cafes: CafeListing[] }) {
         {t('home.featuredCafes')}
       </h2>
       <div className="flex overflow-scroll gap-5 pb-2">
-        {cafes.map((cafe) => (
-          <CafeCard key={cafe.id} cafe={cafe} />
+        {cafes.map((cafe, i) => (
+          <CafeCard
+            key={cafe.id}
+            cafe={cafe}
+            source="home_featured"
+            position={i}
+          />
         ))}
         {cafes.length === 0 && (
           <div className="flex justify-center items-center h-48 w-full">

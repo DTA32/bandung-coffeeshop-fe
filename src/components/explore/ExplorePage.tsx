@@ -388,6 +388,8 @@ export default function ExplorePage({
                   <CafeCard
                     key={cafe.id}
                     cafe={cafe}
+                    source="explore_grid"
+                    position={i}
                     small={false}
                     className={CARD_ENTER}
                     style={cardEnterDelay(i)}
@@ -405,6 +407,8 @@ export default function ExplorePage({
                   <CafeListItem
                     key={cafe.id}
                     cafe={cafe}
+                    source="explore_list"
+                    position={i}
                     className={CARD_ENTER}
                     style={cardEnterDelay(i)}
                   />

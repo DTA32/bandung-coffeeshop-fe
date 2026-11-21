@@ -92,6 +92,7 @@ export default function ExploreMapView({
           </Toast>
         )}
         <MapView
+          source="explore_map"
           markers={
             marker
               ? [

@@ -13,8 +13,14 @@ export default function NearbyCafe({ cafes }: { cafes: CafeListing[] }) {
         {t('cafe.otherCafesNearby')}
       </h2>
       <div className="flex overflow-scroll gap-5 pb-2">
-        {cafes.map((cafe) => (
-          <CafeCard key={cafe.id} cafe={cafe} showBorder={true} />
+        {cafes.map((cafe, i) => (
+          <CafeCard
+            key={cafe.id}
+            cafe={cafe}
+            source="cafe_nearby"
+            position={i}
+            showBorder={true}
+          />
         ))}
       </div>
     </section>
