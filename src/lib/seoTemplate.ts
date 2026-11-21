@@ -3,7 +3,7 @@ import type { CafeListing } from '@/lib/api/search'
 import type {
   CafeData,
   CafePrice,
-  CafeReview,
+  CafeReviewSummary,
   RatingEntry,
   RatingRange,
 } from '@/lib/api/cafe'
@@ -328,14 +328,14 @@ function ratingRange(entry: RatingEntry | undefined): RatingRange | undefined {
 }
 
 // The WiFi range label the score falls in ("Cepat" / "Fast").
-function wifiClause(review: CafeReview, t: TFn): string | undefined {
-  const range = ratingRange(review.ratings.wifi)
+function wifiClause(summary: CafeReviewSummary, t: TFn): string | undefined {
+  const range = ratingRange(summary.ratings.wifi)
   if (!range) return undefined
   return t('seo.cafe.descWifi', { label: range.name.toLowerCase() })
 }
 
-function tagClause(review: CafeReview, t: TFn): string | undefined {
-  const slugs = new Set(review.tags.map((tag) => tag.slug))
+function tagClause(cafe: CafeData, t: TFn): string | undefined {
+  const slugs = new Set(cafe.tags.map((tag) => tag.slug))
   const slug = CAFE_DESC_TAGS.find((s) => slugs.has(s))
   return slug && t(`seo.cafe.descTag.${slug}`)
 }
@@ -346,7 +346,7 @@ function tagClause(review: CafeReview, t: TFn): string | undefined {
 // description fits CAFE_DESC_MAX. Missing data simply skips its clause.
 export function buildCafeDescription(
   cafe: CafeData,
-  review: CafeReview,
+  summary: CafeReviewSummary,
   t: TFn,
 ): string {
   const area = cafeArea(cafe)
@@ -355,8 +355,8 @@ export function buildCafeDescription(
   const facts = [
     priceClause(cafe.price, t),
     hoursClause(cafe, t),
-    wifiClause(review, t),
-    tagClause(review, t),
+    wifiClause(summary, t),
+    tagClause(cafe, t),
   ].filter(Boolean) as string[]
   const cta = t(hasMenu(cafe) ? 'seo.cafe.descCtaMenu' : 'seo.cafe.descCta')
 
@@ -376,14 +376,14 @@ export function buildCafeDescription(
 
 export function buildCafeMeta(args: {
   cafe: CafeData
-  review: CafeReview
+  summary: CafeReviewSummary
   t: TFn
   locale: Locale
 }): { title: string; description: string } {
-  const { cafe, review, t } = args
+  const { cafe, summary, t } = args
   return {
     title: buildCafeTitle(cafe, t),
-    description: buildCafeDescription(cafe, review, t),
+    description: buildCafeDescription(cafe, summary, t),
   }
 }
 
@@ -433,13 +433,13 @@ function faqRating(entry: RatingEntry | undefined) {
 
 export function buildCafeFaq(
   cafe: CafeData,
-  review: CafeReview,
+  summary: CafeReviewSummary,
   t: TFn,
 ): FaqItem[] {
   if (cafe.status !== 'active') return []
   const name = cafe.name
   const hash = hashId(cafe.id)
-  const tags = new Set(review.tags.map((tag) => tag.slug))
+  const tags = new Set(cafe.tags.map((tag) => tag.slug))
   const items: FaqItem[] = []
 
   // i = the question's fixed position (Q1–Q5), so neighbouring questions
@@ -466,7 +466,7 @@ export function buildCafeFaq(
     items.push({ question: question.join(' '), answer: answer.join(' ') })
   }
 
-  const wifi = faqRating(review.ratings.wifi)
+  const wifi = faqRating(summary.ratings.wifi)
   if (wifi) add(0, 'wifi', { extra: wifi, askMore: true })
 
   if (tags.has('indoor-smoking')) add(1, 'smoking')
@@ -479,13 +479,13 @@ export function buildCafeFaq(
   if (allDay) add(2, 'open24')
 
   if (tags.has('wfc-friendly')) {
-    add(3, 'wfc', { extra: ratingSentence(ratingRange(review.ratings.noise)) })
+    add(3, 'wfc', { extra: ratingSentence(ratingRange(summary.ratings.noise)) })
   }
 
   // No parking rating: address only. A low one: no item at all.
   const address = cafe.description?.trim()
-  const parking = faqRating(review.ratings.parking)
-  const parkingLow = review.ratings.parking !== undefined && !parking
+  const parking = faqRating(summary.ratings.parking)
+  const parkingLow = summary.ratings.parking !== undefined && !parking
   if (address && !parkingLow) {
     add(4, 'address', {
       extra: parking,

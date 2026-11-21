@@ -2,7 +2,7 @@ import type { Locale } from '@/i18n'
 import { localePrefix } from '@/lib/locale'
 import type {
   CafeData,
-  CafeReview,
+  CafeReviewSummary,
   HourRange,
   RegularDayHours,
   Weekday,
@@ -289,7 +289,7 @@ function openingHoursSpecification(week: RegularDayHours[]): object[] {
 // Cafe detail: the place + our single, opinionated review of it.
 export function cafeJsonLd(
   cafe: CafeData,
-  review: CafeReview,
+  summary: CafeReviewSummary,
   canonicalPath: string,
 ): object {
   const locality = cafe.locations.at(-1)?.name
@@ -316,14 +316,14 @@ export function cafeJsonLd(
   if (openingHours.length > 0) node.openingHoursSpecification = openingHours
   // Aggregate of the visible user reviews, scored 1–5. Only emitted when at
   // least one review carries an overall score.
-  if (review.overall_score != null && review.overall_review_count > 0) {
+  if (summary.overall_score != null && summary.overall_review_count > 0) {
     node.aggregateRating = {
       '@type': 'AggregateRating',
-      ratingValue: review.overall_score,
+      ratingValue: summary.overall_score,
       bestRating: 5,
       worstRating: 1,
-      ratingCount: review.overall_review_count,
-      reviewCount: review.total_review_count,
+      ratingCount: summary.overall_review_count,
+      reviewCount: summary.total_review_count,
     }
   }
   return node

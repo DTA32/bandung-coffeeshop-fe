@@ -109,9 +109,9 @@ Data comes from a **real REST backend**, reached through thin `fetch` wrappers i
 
 - `api/index.ts` — `API_BASE` (from `VITE_API_BASE_URL`, default `http://localhost:8080`) and `langHeaders(lang)`, which
   sends the active locale to the backend via the `Accept-Language` header for content negotiation.
-- `api/cafe.ts` — café detail + review aggregates (`getCafe`, `getCafeReview`) and user reviews (`getCafeReviews`
+- `api/cafe.ts` — café detail + review aggregates (`getCafe`, incl. `tags`; `getCafeReviewSummary` → `/reviews/summary`) and user reviews (`getCafeReviews`
   — page 1 SSR'd in the cafe loader, later pages in the browser — and the browser-only `getMyReview`,
-  `createReview`/`updateReview`/`deleteReview`); defines `CafeData`, `CafeReview`,
+  `createReview`/`updateReview`/`deleteReview`); defines `CafeData`, `CafeReviewSummary`,
   `RatingsResponse`, etc.
 - `api/search.ts` — listing/search (`searchCafes`, `quickSearch`, `getFeaturedCafes`, `getNearbyCafes`) + the pure
   `cleanExploreSearch` helper.
