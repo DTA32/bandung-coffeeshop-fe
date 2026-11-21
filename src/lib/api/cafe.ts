@@ -173,7 +173,7 @@ export interface CafeReviewItem {
   ratings: Partial<Record<RatingType, number>>
 }
 
-export interface CafeReviewPage {
+export interface CafeReviews {
   items: CafeReviewItem[]
   next_cursor: string | null
 }
@@ -219,11 +219,11 @@ async function apiError(res: Response, fallback: string): Promise<ApiError> {
 export async function getCafeReviews(
   id: string,
   cursor?: string,
-): Promise<CafeReviewPage> {
+): Promise<CafeReviews> {
   const params = cursor ? new URLSearchParams({ cursor }) : undefined
   const res = await apiFetch(`/v1/cafe/${id}/reviews`, { params })
   if (!res.ok) throw await apiError(res, 'failed to fetch reviews')
-  const json: ApiResponse<CafeReviewPage> = await res.json()
+  const json: ApiResponse<CafeReviews> = await res.json()
   return json.data
 }
 
