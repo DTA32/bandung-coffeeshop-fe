@@ -8,7 +8,7 @@ import LoadMoreCard from './reviews/LoadMoreCard'
 import SkeletonReview from './reviews/SkeletonReview'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { getCafeReviews, getMyReview } from '@/lib/api/cafe'
-import type { CafeReviewItem, MyReview } from '@/lib/api/cafe'
+import type { CafeReviewItem, CafeReviews, MyReview } from '@/lib/api/cafe'
 
 const cafeRoute = getRouteApi('/{-$locale}/cafe/$cafeId')
 
@@ -16,6 +16,8 @@ interface ReviewWidgetProps {
   cafeId: string
   cafeName: string
   totalReviewCount: number
+  // First page from the route loader (SSR'd); null → fetch it in the browser.
+  initialData: CafeReviews | null
 }
 
 type ListStatus = 'loading' | 'idle' | 'loadingMore' | 'error'
@@ -25,12 +27,15 @@ interface MineState {
   review: MyReview | null
 }
 
-// ReviewWidget is the user-reviews carousel. Pages are SSR'd anonymously, so
-// the list and the user's own review are fetched in the browser after hydration.
+// ReviewWidget is the user-reviews carousel. The first page of the public list
+// is SSR'd via the route loader (so crawlers see it) and hydrated as-is; the
+// user's own review needs the session cookie, so it is fetched in the browser.
+// The route keys this by cafe id, so a café-to-café navigation remounts it.
 export default function ReviewWidget({
   cafeId,
   cafeName,
   totalReviewCount,
+  initialData,
 }: ReviewWidgetProps) {
   // `review=open` means the page was reopened after the login round-trip with
   // the review intent: open the modal once signed in, then drop the param.
@@ -48,9 +53,15 @@ export default function ReviewWidget({
   const { status: authStatus, openLogin } = useAuth()
   const scrollerRef = useRef<HTMLDivElement>(null)
 
-  const [items, setItems] = useState<CafeReviewItem[]>([])
-  const [nextCursor, setNextCursor] = useState<string | null>(null)
-  const [listStatus, setListStatus] = useState<ListStatus>('loading')
+  const [items, setItems] = useState<CafeReviewItem[]>(initialData?.items ?? [])
+  const [nextCursor, setNextCursor] = useState<string | null>(
+    initialData?.next_cursor ?? null,
+  )
+  const [listStatus, setListStatus] = useState<ListStatus>(
+    initialData ? 'idle' : 'loading',
+  )
+  // Read once: later loader revalidations must not re-seed or refetch the list.
+  const hasInitialData = useRef(initialData != null)
   const [listVersion, setListVersion] = useState(0)
   const [mine, setMine] = useState<MineState>({
     loaded: false,
@@ -62,8 +73,10 @@ export default function ReviewWidget({
     initialScore: number | null
   } | null>(null)
 
-  // First page; listVersion bumps reset the list after a save/removal.
+  // First page; listVersion bumps reset the list after a save/removal. The
+  // SSR'd page already covers version 0.
   useEffect(() => {
+    if (listVersion === 0 && hasInitialData.current) return
     let cancelled = false
     setListStatus('loading')
     getCafeReviews(cafeId)
