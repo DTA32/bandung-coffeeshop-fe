@@ -154,8 +154,9 @@ export async function getRandomCafe(lang?: Locale): Promise<RandomCafe> {
 }
 
 // ---- User reviews (BCF-30) ----
-// Browser-only: these are fetched after hydration, never in a loader, so the
-// SSR'd page stays anonymous and the session cookie is sent.
+// getCafeReviews is public: its first page is fetched in the cafe route loader
+// (SSR'd for crawlers) and later pages in the browser. getMyReview and the
+// writes are browser-only, after hydration, so the session cookie is sent.
 
 export interface CafeReviewItem {
   id: number

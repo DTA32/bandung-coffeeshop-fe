@@ -3,7 +3,12 @@ import {
   notFound,
   useRouteContext,
 } from '@tanstack/react-router'
-import { getCafe, getCafeReview, getCafeFeed } from '@/lib/api/cafe'
+import {
+  getCafe,
+  getCafeReview,
+  getCafeFeed,
+  getCafeReviews,
+} from '@/lib/api/cafe'
 import { getNearbyCafes } from '@/lib/api/search'
 import {
   CafeHero,
@@ -60,10 +65,13 @@ export const Route = createFileRoute('/{-$locale}/cafe/$cafeId')({
       if (e.message === '404') throw notFound()
       throw e
     }
-    const [review, nearbyCafes, feed] = await Promise.all([
+    const [review, nearbyCafes, feed, reviewsPage] = await Promise.all([
       getCafeReview(params.cafeId, lang),
       getNearbyCafes(params.cafeId, lang),
       getCafeFeed(params.cafeId).catch(() => []),
+      // First page of user reviews, SSR'd so crawlers see them; null on
+      // failure lets the widget retry in the browser instead of 500ing the page.
+      getCafeReviews(params.cafeId).catch(() => null),
     ])
 
     // SEO: query-driven title/description built from the cafe's own data (see buildCafeMeta); og:image is the first cafe photo when present
@@ -90,7 +98,7 @@ export const Route = createFileRoute('/{-$locale}/cafe/$cafeId')({
         ...(faq.length > 0 ? [faqPageJsonLd(faq)] : []),
       ],
     }
-    return { cafe, review, nearbyCafes, feed, faq, seo }
+    return { cafe, review, nearbyCafes, feed, reviewsPage, faq, seo }
   },
   errorComponent: CafeErrorComponent,
   notFoundComponent: CafeNotFoundComponent,
@@ -130,7 +138,8 @@ function CafeNotFoundComponent() {
 }
 
 function Widgets(): JSX.Element {
-  const { cafe, review, nearbyCafes, feed, faq } = Route.useLoaderData()
+  const { cafe, review, nearbyCafes, feed, reviewsPage, faq } =
+    Route.useLoaderData()
   const { ua } = useRouteContext({ from: '__root__' })
   const { t } = useTranslation()
   if (ua.isMobile) {
@@ -156,9 +165,11 @@ function Widgets(): JSX.Element {
           wfcReviewCount={review.wfc_review_count}
         />
         <ReviewWidget
+          key={cafe.id}
           cafeId={cafe.id}
           cafeName={cafe.name}
           totalReviewCount={review.total_review_count}
+          initialPage={reviewsPage}
         />
         <RatingsCard ratings={review.ratings} />
         <NearbyCafe cafes={nearbyCafes.cafes} />
@@ -176,9 +187,11 @@ function Widgets(): JSX.Element {
         <AboutCard about={cafe.about} />
         <LatestUpdatesWidget items={feed} />
         <ReviewWidget
+          key={cafe.id}
           cafeId={cafe.id}
           cafeName={cafe.name}
           totalReviewCount={review.total_review_count}
+          initialPage={reviewsPage}
         />
         <RatingsCard ratings={review.ratings} />
         <NearbyCafe cafes={nearbyCafes.cafes} />
