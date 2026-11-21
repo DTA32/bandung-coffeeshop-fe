@@ -3,7 +3,12 @@ import {
   notFound,
   useRouteContext,
 } from '@tanstack/react-router'
-import { getCafe, getCafeReview, getCafeFeed } from '@/lib/api/cafe'
+import {
+  getCafe,
+  getCafeReviewSummary,
+  getCafeFeed,
+  getCafeReviews,
+} from '@/lib/api/cafe'
 import { getNearbyCafes } from '@/lib/api/search'
 import {
   CafeHero,
@@ -60,10 +65,11 @@ export const Route = createFileRoute('/{-$locale}/cafe/$cafeId')({
       if (e.message === '404') throw notFound()
       throw e
     }
-    const [review, nearbyCafes, feed] = await Promise.all([
-      getCafeReview(params.cafeId, lang),
+    const [reviewSummary, nearbyCafes, feed, reviews] = await Promise.all([
+      getCafeReviewSummary(params.cafeId, lang),
       getNearbyCafes(params.cafeId, lang),
       getCafeFeed(params.cafeId).catch(() => []),
+      getCafeReviews(params.cafeId).catch(() => null),
     ])
 
     // SEO: query-driven title/description built from the cafe's own data (see buildCafeMeta); og:image is the first cafe photo when present
@@ -71,12 +77,12 @@ export const Route = createFileRoute('/{-$locale}/cafe/$cafeId')({
     const t = (k: string, o?: Record<string, unknown>) => i18n.t(k, o)
     const { title, description } = buildCafeMeta({
       cafe,
-      review,
+      summary: reviewSummary,
       t,
       locale: lang,
     })
     // FAQ built once here so the card and the FAQPage JSON-LD share the text
-    const faq = buildCafeFaq(cafe, review, t)
+    const faq = buildCafeFaq(cafe, reviewSummary, t)
     const canonicalPath = localizedPath(lang, `/cafe/${params.cafeId}`)
     const seo: SeoMeta = {
       title,
@@ -85,12 +91,20 @@ export const Route = createFileRoute('/{-$locale}/cafe/$cafeId')({
       locale: lang,
       ogImage: cafe.images[0]?.url,
       jsonLd: [
-        cafeJsonLd(cafe, review, canonicalPath),
+        cafeJsonLd(cafe, reviewSummary, canonicalPath),
         breadcrumbJsonLd(cafeCrumbs(cafe, (k) => i18n.t(k), lang)),
         ...(faq.length > 0 ? [faqPageJsonLd(faq)] : []),
       ],
     }
-    return { cafe, review, nearbyCafes, feed, faq, seo }
+    return {
+      cafe,
+      reviewSummary,
+      nearbyCafes,
+      feed,
+      reviews,
+      faq,
+      seo,
+    }
   },
   errorComponent: CafeErrorComponent,
   notFoundComponent: CafeNotFoundComponent,
@@ -130,7 +144,8 @@ function CafeNotFoundComponent() {
 }
 
 function Widgets(): JSX.Element {
-  const { cafe, review, nearbyCafes, feed, faq } = Route.useLoaderData()
+  const { cafe, reviewSummary, nearbyCafes, feed, reviews, faq } =
+    Route.useLoaderData()
   const { ua } = useRouteContext({ from: '__root__' })
   const { t } = useTranslation()
   if (ua.isMobile) {
@@ -143,24 +158,26 @@ function Widgets(): JSX.Element {
           instagram={cafe.instagram}
           menu={cafe.menu ?? null}
           locations={cafe.locations}
-          tags={review.tags}
+          tags={cafe.tags}
           hours={cafe.hours}
         />
         <PriceCard price={cafe.price} />
         <AboutCard about={cafe.about} />
         <LatestUpdatesWidget items={feed} />
         <ScoreCard
-          overallScore={review.overall_score}
-          wfcScore={review.wfc_score}
-          overallReviewCount={review.overall_review_count}
-          wfcReviewCount={review.wfc_review_count}
+          overallScore={reviewSummary.overall_score}
+          wfcScore={reviewSummary.wfc_score}
+          overallReviewCount={reviewSummary.overall_review_count}
+          wfcReviewCount={reviewSummary.wfc_review_count}
         />
         <ReviewWidget
+          key={cafe.id}
           cafeId={cafe.id}
           cafeName={cafe.name}
-          totalReviewCount={review.total_review_count}
+          totalReviewCount={reviewSummary.total_review_count}
+          initialData={reviews}
         />
-        <RatingsCard ratings={review.ratings} />
+        <RatingsCard ratings={reviewSummary.ratings} />
         <NearbyCafe cafes={nearbyCafes.cafes} />
         <FaqWidget items={faq} />
         <UpdatedAt updated_at={cafe.updated_at} />
@@ -176,11 +193,13 @@ function Widgets(): JSX.Element {
         <AboutCard about={cafe.about} />
         <LatestUpdatesWidget items={feed} />
         <ReviewWidget
+          key={cafe.id}
           cafeId={cafe.id}
           cafeName={cafe.name}
-          totalReviewCount={review.total_review_count}
+          totalReviewCount={reviewSummary.total_review_count}
+          initialData={reviews}
         />
-        <RatingsCard ratings={review.ratings} />
+        <RatingsCard ratings={reviewSummary.ratings} />
         <NearbyCafe cafes={nearbyCafes.cafes} />
         <FaqWidget items={faq} />
       </div>
@@ -192,14 +211,14 @@ function Widgets(): JSX.Element {
           instagram={cafe.instagram}
           menu={cafe.menu ?? null}
           locations={cafe.locations}
-          tags={review.tags}
+          tags={cafe.tags}
           hours={cafe.hours}
         />
         <ScoreCard
-          overallScore={review.overall_score}
-          wfcScore={review.wfc_score}
-          overallReviewCount={review.overall_review_count}
-          wfcReviewCount={review.wfc_review_count}
+          overallScore={reviewSummary.overall_score}
+          wfcScore={reviewSummary.wfc_score}
+          overallReviewCount={reviewSummary.overall_review_count}
+          wfcReviewCount={reviewSummary.wfc_review_count}
         />
         <PriceCard price={cafe.price} />
         <UpdatedAt updated_at={cafe.updated_at} />

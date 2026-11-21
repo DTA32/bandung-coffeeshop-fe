@@ -61,6 +61,7 @@ export interface CafeData {
   locations: Location[]
   price: CafePrice
   menu?: string | null
+  tags: CafeTags[]
   updated_at: string
 }
 
@@ -95,15 +96,15 @@ export interface CafeTags {
   slug: string | null
 }
 
-// Aggregates over the cafe's visible reviews (zero counts / null scores when
-// it has none). The reviews themselves come from getCafeReviews.
-export interface CafeReview {
+// Aggregates over the cafe's visible reviews (zero counts / null scores /
+// empty ratings when it has none). The reviews themselves come from
+// getCafeReviews.
+export interface CafeReviewSummary {
   overall_score: number | null
   total_review_count: number
   overall_review_count: number
   wfc_score: number | null
   wfc_review_count: number
-  tags: CafeTags[]
   ratings: RatingsResponse
 }
 
@@ -115,13 +116,13 @@ export async function getCafe(id: string, lang?: Locale): Promise<CafeData> {
   return json.data
 }
 
-export async function getCafeReview(
+export async function getCafeReviewSummary(
   id: string,
   lang?: Locale,
-): Promise<CafeReview> {
-  const res = await apiFetch(`/v1/cafe/${id}/review`, { lang })
-  if (!res.ok) throw new Error('failed to fetch review')
-  const json: ApiResponse<CafeReview> = await res.json()
+): Promise<CafeReviewSummary> {
+  const res = await apiFetch(`/v1/cafe/${id}/reviews/summary`, { lang })
+  if (!res.ok) throw new Error('failed to fetch review summary')
+  const json: ApiResponse<CafeReviewSummary> = await res.json()
   return json.data
 }
 
@@ -154,8 +155,9 @@ export async function getRandomCafe(lang?: Locale): Promise<RandomCafe> {
 }
 
 // ---- User reviews (BCF-30) ----
-// Browser-only: these are fetched after hydration, never in a loader, so the
-// SSR'd page stays anonymous and the session cookie is sent.
+// getCafeReviews is public: its first page is fetched in the cafe route loader
+// (SSR'd for crawlers) and later pages in the browser. getMyReview and the
+// writes are browser-only, after hydration, so the session cookie is sent.
 
 export interface CafeReviewItem {
   id: number
