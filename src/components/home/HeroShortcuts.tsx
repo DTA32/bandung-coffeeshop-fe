@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import LocaleLink from '@/components/LocaleLink'
+import { trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/cn'
 import { WEATHER_CURRENT } from '@/lib/explore'
 import { useSurpriseCafe } from './useSurpriseCafe'
@@ -43,6 +44,9 @@ export function MoodChips() {
                 key={key}
                 to="/{-$locale}/explore/$"
                 params={{ _splat: slug }}
+                onClick={() =>
+                  trackEvent('hero_shortcut_click', { shortcut: slug })
+                }
                 className={cn(heroChip, 'flex-1')}
               >
                 <Icon size={14} aria-hidden="true" />
@@ -77,6 +81,9 @@ export function DiscoveryActions() {
       <LocaleLink
         to="/{-$locale}/explore"
         search={{ weather: WEATHER_CURRENT }}
+        onClick={() =>
+          trackEvent('hero_shortcut_click', { shortcut: 'weather' })
+        }
         className={heroChip}
       >
         <CloudSun size={14} aria-hidden="true" />
@@ -84,7 +91,12 @@ export function DiscoveryActions() {
       </LocaleLink>
       <button
         type="button"
-        onClick={surprise}
+        onClick={() => {
+          if (!pending) {
+            trackEvent('hero_shortcut_click', { shortcut: 'surprise' })
+          }
+          void surprise()
+        }}
         aria-busy={pending}
         className={heroChip}
       >
