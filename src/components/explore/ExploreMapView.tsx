@@ -7,6 +7,7 @@ import 'leaflet/dist/leaflet.css'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MapView, queryMarkerIcon } from '@/components/map'
+import { trackEvent } from '@/lib/analytics'
 import type { CafeMarker } from '@/lib/api/search'
 import { cn } from '@/lib/cn'
 import Toast from '@/components/shared/Toast'
@@ -41,11 +42,13 @@ export default function ExploreMapView({
   function findNearby() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        trackEvent('explore_find_nearby', { success: true })
         const { latitude, longitude } = pos.coords
         onPlace(latitude, longitude)
         setFocusCenter([latitude, longitude])
       },
       (err) => {
+        trackEvent('explore_find_nearby', { success: false })
         console.error('Geolocation error:', err)
         setAlert(t('explore.geolocationError'))
         setTimeout(() => setAlert(''), 3000)
