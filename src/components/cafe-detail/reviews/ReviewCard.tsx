@@ -5,11 +5,13 @@ import { useLocale, dateLocale } from '@/lib/locale'
 import { cn } from '@/lib/cn'
 import { useExpandableText } from '@/lib/hooks/useExpandableText'
 import type { CafeReviewItem, MyReviewStatus } from '@/lib/api/cafe'
+import { trackEvent } from '@/lib/analytics'
 
 export const REVIEW_CARD_CLASS =
   'snap-start shrink-0 w-66 md:w-74 min-h-59 rounded-2xl border border-grove-light bg-surface'
 
 interface ReviewCardProps {
+  cafeId: string
   review: CafeReviewItem
   // Set on the signed-in user's own review.
   own?: { status: MyReviewStatus; onEdit: () => void }
@@ -35,7 +37,7 @@ function linkHost(link: string): string {
   }
 }
 
-export default function ReviewCard({ review, own }: ReviewCardProps) {
+export default function ReviewCard({ cafeId, review, own }: ReviewCardProps) {
   const { t } = useTranslation()
   const locale = useLocale()
   const content = review.content ?? ''
@@ -117,6 +119,12 @@ export default function ReviewCard({ review, own }: ReviewCardProps) {
           {review.external_url_link && (
             <a
               href={review.external_url_link}
+              onClick={() =>
+                trackEvent('click_review_link', {
+                  cafe_id: cafeId,
+                  review_id: String(review.id),
+                })
+              }
               target="_blank"
               rel="noopener noreferrer"
               className="flex min-w-0 items-center gap-1 text-xs font-semibold text-moss hover:underline"
