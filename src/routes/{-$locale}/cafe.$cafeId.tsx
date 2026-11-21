@@ -65,12 +65,10 @@ export const Route = createFileRoute('/{-$locale}/cafe/$cafeId')({
       if (e.message === '404') throw notFound()
       throw e
     }
-    const [reviewSummary, nearbyCafes, feed, reviewsPage] = await Promise.all([
+    const [reviewSummary, nearbyCafes, feed, reviews] = await Promise.all([
       getCafeReviewSummary(params.cafeId, lang),
       getNearbyCafes(params.cafeId, lang),
       getCafeFeed(params.cafeId).catch(() => []),
-      // First page of user reviews, SSR'd so crawlers see them; null on
-      // failure lets the widget retry in the browser instead of 500ing the page.
       getCafeReviews(params.cafeId).catch(() => null),
     ])
 
@@ -103,7 +101,7 @@ export const Route = createFileRoute('/{-$locale}/cafe/$cafeId')({
       reviewSummary,
       nearbyCafes,
       feed,
-      reviewsPage,
+      reviews,
       faq,
       seo,
     }
@@ -146,7 +144,7 @@ function CafeNotFoundComponent() {
 }
 
 function Widgets(): JSX.Element {
-  const { cafe, reviewSummary, nearbyCafes, feed, reviewsPage, faq } =
+  const { cafe, reviewSummary, nearbyCafes, feed, reviews, faq } =
     Route.useLoaderData()
   const { ua } = useRouteContext({ from: '__root__' })
   const { t } = useTranslation()
@@ -177,7 +175,7 @@ function Widgets(): JSX.Element {
           cafeId={cafe.id}
           cafeName={cafe.name}
           totalReviewCount={reviewSummary.total_review_count}
-          initialPage={reviewsPage}
+          initialData={reviews}
         />
         <RatingsCard ratings={reviewSummary.ratings} />
         <NearbyCafe cafes={nearbyCafes.cafes} />
@@ -199,7 +197,7 @@ function Widgets(): JSX.Element {
           cafeId={cafe.id}
           cafeName={cafe.name}
           totalReviewCount={reviewSummary.total_review_count}
-          initialPage={reviewsPage}
+          initialData={reviews}
         />
         <RatingsCard ratings={reviewSummary.ratings} />
         <NearbyCafe cafes={nearbyCafes.cafes} />

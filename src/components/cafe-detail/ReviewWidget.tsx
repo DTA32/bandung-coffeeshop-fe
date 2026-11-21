@@ -17,7 +17,7 @@ interface ReviewWidgetProps {
   cafeName: string
   totalReviewCount: number
   // First page from the route loader (SSR'd); null → fetch it in the browser.
-  initialPage: CafeReviewPage | null
+  initialData: CafeReviewPage | null
 }
 
 type ListStatus = 'loading' | 'idle' | 'loadingMore' | 'error'
@@ -35,7 +35,7 @@ export default function ReviewWidget({
   cafeId,
   cafeName,
   totalReviewCount,
-  initialPage,
+  initialData,
 }: ReviewWidgetProps) {
   // `review=open` means the page was reopened after the login round-trip with
   // the review intent: open the modal once signed in, then drop the param.
@@ -53,15 +53,15 @@ export default function ReviewWidget({
   const { status: authStatus, openLogin } = useAuth()
   const scrollerRef = useRef<HTMLDivElement>(null)
 
-  const [items, setItems] = useState<CafeReviewItem[]>(initialPage?.items ?? [])
+  const [items, setItems] = useState<CafeReviewItem[]>(initialData?.items ?? [])
   const [nextCursor, setNextCursor] = useState<string | null>(
-    initialPage?.next_cursor ?? null,
+    initialData?.next_cursor ?? null,
   )
   const [listStatus, setListStatus] = useState<ListStatus>(
-    initialPage ? 'idle' : 'loading',
+    initialData ? 'idle' : 'loading',
   )
   // Read once: later loader revalidations must not re-seed or refetch the list.
-  const hasInitialPage = useRef(initialPage != null)
+  const hasInitialData = useRef(initialData != null)
   const [listVersion, setListVersion] = useState(0)
   const [mine, setMine] = useState<MineState>({
     loaded: false,
@@ -76,7 +76,7 @@ export default function ReviewWidget({
   // First page; listVersion bumps reset the list after a save/removal. The
   // SSR'd page already covers version 0.
   useEffect(() => {
-    if (listVersion === 0 && hasInitialPage.current) return
+    if (listVersion === 0 && hasInitialData.current) return
     let cancelled = false
     setListStatus('loading')
     getCafeReviews(cafeId)
