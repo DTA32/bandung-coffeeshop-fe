@@ -8,7 +8,7 @@ import LoadMoreCard from './reviews/LoadMoreCard'
 import SkeletonReview from './reviews/SkeletonReview'
 import { useAuth } from '@/lib/hooks/useAuth'
 import { getCafeReviews, getMyReview } from '@/lib/api/cafe'
-import type { CafeReviewItem, CafeReviewPage, MyReview } from '@/lib/api/cafe'
+import type { CafeReviewItem, CafeReviews, MyReview } from '@/lib/api/cafe'
 
 const cafeRoute = getRouteApi('/{-$locale}/cafe/$cafeId')
 
@@ -17,7 +17,7 @@ interface ReviewWidgetProps {
   cafeName: string
   totalReviewCount: number
   // First page from the route loader (SSR'd); null → fetch it in the browser.
-  initialData: CafeReviewPage | null
+  initialData: CafeReviews | null
 }
 
 type ListStatus = 'loading' | 'idle' | 'loadingMore' | 'error'
