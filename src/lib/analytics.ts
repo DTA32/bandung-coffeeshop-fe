@@ -21,13 +21,11 @@ export type CafeClickSource =
 
 export type SearchVariant = 'hero' | 'srp'
 
-export interface ExploreFilterParams {
-  tags?: string
-  ratings?: string
-  price_min?: number
-  price_max?: number
-  open_hour?: string
-  weather?: string
+// Picked from ExploreSearch so the event params follow the URL filters' types.
+export type ExploreFilterParams = Pick<
+  ExploreSearch,
+  'tags' | 'ratings' | 'price_min' | 'price_max' | 'open_hour' | 'weather'
+> & {
   filter_count: number
   location?: string
 }
