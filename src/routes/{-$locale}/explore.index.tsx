@@ -8,7 +8,12 @@ import { markerParamsOf, searchCafes } from '@/lib/api/search'
 import type { SearchCafesData, SearchCafesParams } from '@/lib/api/search'
 import { getFilterOptions } from '@/lib/api/filters'
 import type { FilterOptions } from '@/lib/api/filters'
-import { buildSrpContent, countSrpFilters, isIndexableSrp } from '@/lib/srp'
+import {
+  buildSrpContent,
+  countSrpFilters,
+  isIndexableSrp,
+  srpSnapshotUrl,
+} from '@/lib/srp'
 import type { SrpContent } from '@/lib/srp'
 import { buildExploreSeo } from '@/lib/seoTemplate'
 import { seoHead, localizedPath } from '@/lib/seo'
@@ -59,6 +64,9 @@ export const Route = createFileRoute('/{-$locale}/explore/')({
       resultCount: searchData.total,
     })
     if (!indexable) seo.noindex = true
+    // Link preview: the daily snapshot of /explore (BCF-46), which the sitemap
+    // always lists, so query-filtered, weather and paged variants share it.
+    seo.ogImage = srpSnapshotUrl(localizedPath(lang, '/explore'))
     return {
       searchData,
       markerParams: markerParamsOf(deps),

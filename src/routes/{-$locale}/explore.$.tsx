@@ -26,6 +26,7 @@ import {
   buildSrpContent,
   countSrpFilters,
   isIndexableSrp,
+  srpSnapshotUrl,
 } from '@/lib/srp'
 import type { SrpContent } from '@/lib/srp'
 import { buildExploreSeo } from '@/lib/seoTemplate'
@@ -154,6 +155,24 @@ export const Route = createFileRoute('/{-$locale}/explore/$')({
       resultCount: searchData.total,
     })
     if (!indexable) seo.noindex = true
+    // Link preview: the daily snapshot of the canonical path, when the sitemap
+    // lists that path (one path filter at most, enough results). Query filters
+    // and weather only narrow the results, so a page that clears the bar means
+    // its bare path does too; one below it keeps the default image rather than
+    // risk pointing at a snapshot that was never shot. ?page=N shares page 1's.
+    if (
+      isIndexableSrp({
+        filterCount: countSrpFilters(resolved.params),
+        resultCount: searchData.total,
+      })
+    ) {
+      seo.ogImage = srpSnapshotUrl(
+        localizedPath(
+          lang,
+          resolved.canonical ? `/explore/${resolved.canonical}` : '/explore',
+        ),
+      )
+    }
 
     const toReturn = {
       searchData,

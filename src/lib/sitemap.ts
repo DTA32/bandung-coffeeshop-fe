@@ -6,6 +6,7 @@ import {
   countSrpFilters,
   isIndexableSrp,
   resolveSrp,
+  srpSnapshotUrl,
 } from '@/lib/srp'
 
 // Pages with no data behind them. They carry no <lastmod>: a build or request
@@ -34,7 +35,10 @@ export function sitemapEntries(
   data: SitemapData,
   options: FilterOptions,
 ): SitemapEntry[] {
-  const entries: SitemapEntry[] = STATIC_PATHS.map((path) => ({ path }))
+  // /explore carries its daily snapshot (BCF-46) like every listed SRP.
+  const entries: SitemapEntry[] = STATIC_PATHS.map((path) =>
+    path === '/explore' ? { path, image: srpSnapshotUrl(path) } : { path },
+  )
 
   for (const cafe of data.cafes) {
     entries.push({
@@ -64,9 +68,12 @@ export function sitemapEntries(
       resultCount: srp.count,
     })
     if (!indexable) continue
+    const path = `/explore/${resolved.canonical}`
     entries.push({
-      path: `/explore/${resolved.canonical}`,
+      path,
       lastmod: srp.last_modified,
+      // Only the bare page's snapshot: its /en twin is an alternate here, not a <url>.
+      image: srpSnapshotUrl(path),
     })
   }
 
@@ -83,8 +90,8 @@ function escapeXml(s: string): string {
 }
 
 // Renders the entries as a sitemap with hreflang alternates, per Google's
-// localized-versions format, and a cafe's first photo as an <image:image> per
-// Google's image sitemap extension. The namespaces are the exact http:// URIs.
+// localized-versions format, and a cafe's first photo or an SRP's snapshot as
+// an <image:image> per Google's image sitemap extension. The namespaces are the exact http:// URIs.
 export function renderSitemapXml(entries: SitemapEntry[]): string {
   const urls = entries.map(({ path, lastmod, image }) => {
     const lines = [`    <loc>${escapeXml(SITE_URL + path)}</loc>`]

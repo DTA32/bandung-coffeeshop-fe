@@ -337,3 +337,15 @@ export function isIndexableSrp({
 }): boolean {
   return filterCount <= 1 && resultCount >= MIN_INDEXABLE_RESULTS
 }
+
+// The daily link-preview snapshot of an SRP (BCF-46). The scraper's og-image job
+// shoots every /explore page the sitemap lists, and its /en twin, and uploads it
+// to R2 at og-image/<path>.png, served unwatermarked by image.bdgcafe.com. Takes
+// the page path without ?page or other query (paged SRPs share the page-1 shot):
+//   '/explore'             → https://image.bdgcafe.com/og-image/explore.png
+//   '/en/explore/dago'     → https://image.bdgcafe.com/og-image/en/explore/dago.png
+// Keep the key in sync with object_key() in
+// bandung-coffeeshop-scraper/scraper/runner/og_image.py.
+export function srpSnapshotUrl(path: string): string {
+  return `https://image.bdgcafe.com/og-image/${path.replace(/^\/+/, '')}.png`
+}
