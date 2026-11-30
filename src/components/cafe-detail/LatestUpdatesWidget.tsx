@@ -8,12 +8,14 @@ import { formatRelativeTime } from '@/lib/time'
 import type { CafeFeedItem } from '@/lib/api/cafe'
 import { cn } from '@/lib/cn'
 import { useExpandableText } from '@/lib/hooks/useExpandableText'
+import { trackEvent } from '@/lib/analytics'
 
 interface LatestUpdatesWidgetProps {
+  cafeId: string
   items: CafeFeedItem[]
 }
 
-function FeedCard({ item }: { item: CafeFeedItem }) {
+function FeedCard({ cafeId, item }: { cafeId: string; item: CafeFeedItem }) {
   const { t } = useTranslation()
   const locale = useLocale()
   const [openIndex, setOpenIndex] = useState<number | null>(null)
@@ -43,7 +45,14 @@ function FeedCard({ item }: { item: CafeFeedItem }) {
       {item.images.length > 0 && (
         <button
           type="button"
-          onClick={() => setOpenIndex(0)}
+          onClick={() => {
+            trackEvent('gallery_open', {
+              cafe_id: cafeId,
+              source: 'latest_updates',
+              index: 0,
+            })
+            setOpenIndex(0)
+          }}
           aria-label={t('cafe.viewImage', { number: 1 })}
           className="relative block w-full cursor-pointer border-none bg-transparent p-0"
         >
@@ -91,6 +100,12 @@ function FeedCard({ item }: { item: CafeFeedItem }) {
         {item.link && (
           <a
             href={item.link}
+            onClick={() =>
+              trackEvent('click_latest_update', {
+                cafe_id: cafeId,
+                link: item.link ?? '',
+              })
+            }
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center gap-1 self-start text-xs font-semibold text-moss hover:underline"
@@ -112,6 +127,7 @@ function FeedCard({ item }: { item: CafeFeedItem }) {
 }
 
 export default function LatestUpdatesWidget({
+  cafeId,
   items,
 }: LatestUpdatesWidgetProps) {
   const { t } = useTranslation()
@@ -124,7 +140,7 @@ export default function LatestUpdatesWidget({
       </h2>
       <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory">
         {items.map((item) => (
-          <FeedCard key={item.id} item={item} />
+          <FeedCard key={item.id} cafeId={cafeId} item={item} />
         ))}
       </div>
     </div>

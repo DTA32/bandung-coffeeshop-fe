@@ -3,6 +3,8 @@ import { cn } from '@/lib/cn'
 import LocaleLink from '@/components/LocaleLink'
 import Image from '@/components/Image'
 import type { CafeListing } from '@/lib/api/search'
+import { trackEvent } from '@/lib/analytics'
+import type { CafeClickSource } from '@/lib/analytics'
 
 // Matches grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4
 const GRID_SIZES =
@@ -10,6 +12,8 @@ const GRID_SIZES =
 
 export default function CafeCard({
   cafe,
+  source,
+  position,
   showBorder = false,
   small = true,
   imageSizes,
@@ -17,6 +21,9 @@ export default function CafeCard({
   style,
 }: {
   cafe: CafeListing
+  // Analytics: where the card is shown, and its 0-based index in that list.
+  source: CafeClickSource
+  position?: number
   showBorder?: boolean
   small?: boolean
   // Rendered slot width for the srcset; grid callers with different column
@@ -49,6 +56,14 @@ export default function CafeCard({
       )}
       style={style}
       title={linkTitle}
+      onClick={() =>
+        trackEvent('select_content', {
+          content_type: 'cafe',
+          content_id: cafe.id,
+          source,
+          position,
+        })
+      }
     >
       <div className="aspect-video h-36 md:h-auto w-full overflow-hidden bg-grove-light">
         {cafe.thumbnail && (

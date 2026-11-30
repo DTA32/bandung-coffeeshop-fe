@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ClientOnly } from '@tanstack/react-router'
+import { ClientOnly, useParams } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import {
   Clock3,
@@ -10,6 +10,7 @@ import {
   Sun,
   X,
 } from 'lucide-react'
+import { exploreFilterParams, trackEvent } from '@/lib/analytics'
 import type { ExploreSearch, WeatherCondition } from '@/lib/api/search'
 import { getFilterOptions } from '@/lib/api/filters'
 import type { FilterOptions } from '@/lib/api/filters'
@@ -62,6 +63,8 @@ function FilterModalInternal({
 }: FilterModalProps) {
   const { t } = useTranslation()
   const locale = useLocale()
+  // The explore splat (location + path filters), for analytics only.
+  const { _splat: location } = useParams({ strict: false })
 
   const [options, setOptions] = useState<FilterOptions | null>(
     filterOptions ?? null,
@@ -114,15 +117,16 @@ function FilterModalInternal({
   }, [locale, reloadKey, filterOptions])
 
   function handleApply() {
-    onApply({
+    const update: ExploreSearch = {
       tags: serializeTags(draftTags),
       ratings: serializeRatingIds(draftRatingIds),
       price_min: draftPriceMin,
       price_max: draftPriceMax,
       open_hour: draftOpenHour,
       weather: serializeWeather(draftWeather),
-      page: 1, // filter change resets pagination
-    })
+    }
+    trackEvent('explore_filter_apply', exploreFilterParams(update, location))
+    onApply({ ...update, page: 1 }) // filter change resets pagination
     onClose()
   }
 
@@ -133,6 +137,7 @@ function FilterModalInternal({
     setDraftPriceMax(undefined)
     setDraftOpenHour(undefined)
     setDraftWeather([])
+    trackEvent('explore_filter_apply', exploreFilterParams({}, location))
   }
 
   const weatherOptions = options?.weather ?? []

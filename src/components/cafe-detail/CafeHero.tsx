@@ -6,6 +6,7 @@ import MapPreview from './MapPreview'
 import ShareButton from './ShareButton'
 import type { LocationImage } from '@/lib/type'
 import { parseImageHash, setImageHash } from '@/lib/galleryHash'
+import { trackEvent } from '@/lib/analytics'
 
 interface CafeHeroProps {
   id: string
@@ -16,10 +17,12 @@ interface CafeHeroProps {
 }
 
 function WithImage({
+  id,
   image,
   name,
   gmapsId,
 }: {
+  id: string
   image: LocationImage[]
   name: string
   gmapsId: string | null
@@ -38,7 +41,9 @@ function WithImage({
     [],
   )
 
+  // User clicks only; the hash-driven open (openFromHash) isn't tracked.
   const openAt = (index: number) => {
+    trackEvent('gallery_open', { cafe_id: id, source: 'hero', index })
     setOpen((cur) => ({ index, nonce: (cur?.nonce ?? 0) + 1 }))
     setImageHash(index)
   }
@@ -110,6 +115,7 @@ function WithImage({
       </div>
       {gmapsId && (
         <MapPreview
+          cafeId={id}
           cafeName={name}
           placeId={gmapsId}
           additionalClass={'absolute right-16 top-24'}
@@ -152,6 +158,7 @@ function WithoutImage({
         </div>
         {gmapsId && (
           <MapPreview
+            cafeId={id}
             cafeName={name}
             placeId={gmapsId}
             additionalClass={'w-full md:w-75'}
@@ -167,7 +174,7 @@ export default function CafeHero(props: CafeHeroProps) {
   const { id, name, address, image, gmapsId } = props
 
   if (image && image.length > 0) {
-    return <WithImage image={image} name={name} gmapsId={gmapsId} />
+    return <WithImage id={id} image={image} name={name} gmapsId={gmapsId} />
   } else {
     return (
       <WithoutImage id={id} name={name} address={address} gmapsId={gmapsId} />

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useRouteContext } from '@tanstack/react-router'
 import { LayoutGrid, List, Map } from 'lucide-react'
@@ -25,6 +25,7 @@ import type {
 import { cleanExploreSearch } from '@/lib/api/search'
 import { useCafeMarkers } from '@/lib/hooks/useCafeMarkers'
 import { useLocale } from '@/lib/locale'
+import { exploreFilterParams, trackEvent } from '@/lib/analytics'
 import type { LocationData } from '@/lib/api/location'
 import { cn } from '@/lib/cn'
 import { parseWeather, WEATHER_CURRENT, weatherPhrase } from '@/lib/explore'
@@ -119,12 +120,16 @@ function ViewToggle({
     >
       {showMapToggle && (
         <button
-          onClick={() =>
+          onClick={() => {
+            // Turning the map off clears `view`, which falls back to grid.
+            trackEvent('explore_view_change', {
+              view: mapView ? 'grid' : 'map',
+            })
             onGoTo({
               map_view: mapView ? undefined : true,
               view: mapView ? undefined : 'list',
             })
-          }
+          }}
           aria-pressed={mapView}
           className={cn(
             'flex cursor-pointer items-center gap-1.5 text-sm rounded-lg transition',
@@ -150,7 +155,10 @@ function ViewToggle({
         }
       >
         <button
-          onClick={() => onGoTo({ view: 'grid' })}
+          onClick={() => {
+            trackEvent('explore_view_change', { view: 'grid' })
+            onGoTo({ view: 'grid' })
+          }}
           aria-pressed={view === 'grid'}
           className={toggleBtnClass(view === 'grid')}
         >
@@ -158,7 +166,10 @@ function ViewToggle({
           {t('explore.grid')}
         </button>
         <button
-          onClick={() => onGoTo({ view: 'list' })}
+          onClick={() => {
+            trackEvent('explore_view_change', { view: 'list' })
+            onGoTo({ view: 'list' })
+          }}
           aria-pressed={view === 'list'}
           className={toggleBtnClass(view === 'list')}
         >
@@ -223,14 +234,35 @@ export default function ExplorePage({
     if ('map_view' in update) setMapToggledOn(update.map_view === true)
     goTo(update)
   }
-  const expandMap = () => goToView({ map_view: true, view: 'list' })
-  const hideMap = () => goToView({ map_view: undefined, view: undefined })
+  const expandMap = () => {
+    trackEvent('explore_map_toggle', { action: 'expand' })
+    goToView({ map_view: true, view: 'list' })
+  }
+  const hideMap = () => {
+    trackEvent('explore_map_toggle', { action: 'hide' })
+    goToView({ map_view: undefined, view: undefined })
+  }
 
   // Path-encoded filters (pretty URL) merged onto the query-string search. Used
   // ONLY for display: the filter button's count and the modal's pre-selection.
   // Relative navigation (goTo/Pagination) must keep using the raw `search`, or
   // path filters would double up as query params under the unchanged path.
   const effectiveSearch: ExploreSearch = { ...search, ...appliedFilters }
+
+  // Zero results: once per result set, keyed on the splat + search minus the
+  // layout params (view/map_view don't change the results), so re-renders and
+  // grid/list/map switches don't refire it.
+  const resultsKey = JSON.stringify([
+    locationSplat,
+    { ...search, view: undefined, map_view: undefined },
+  ])
+  useEffect(() => {
+    if (data.total !== 0) return
+    trackEvent('search_no_results', {
+      surface: 'explore',
+      ...exploreFilterParams(effectiveSearch, locationSplat),
+    })
+  }, [resultsKey])
 
   // Weather filter → results-header phrasing ("12 cafes match rainy weather").
   // "current" reads the condition the backend resolved; explicit picks are
@@ -326,7 +358,10 @@ export default function ExplorePage({
               <select
                 id="sort-select"
                 value={activeSort}
-                onChange={(e) => goTo({ sort: e.target.value, page: 1 })}
+                onChange={(e) => {
+                  trackEvent('explore_sort', { sort: e.target.value })
+                  goTo({ sort: e.target.value, page: 1 })
+                }}
                 className="cursor-pointer rounded-md py-1.5 text-sm text-moss focus:outline-none w-fit field-sizing-content pe-2"
               >
                 {sortOptions.map((opt) => (
@@ -357,6 +392,8 @@ export default function ExplorePage({
                   <CafeCard
                     key={cafe.id}
                     cafe={cafe}
+                    source="explore_grid"
+                    position={i}
                     small={false}
                     className={CARD_ENTER}
                     style={cardEnterDelay(i)}
@@ -374,6 +411,8 @@ export default function ExplorePage({
                   <CafeListItem
                     key={cafe.id}
                     cafe={cafe}
+                    source="explore_list"
+                    position={i}
                     className={CARD_ENTER}
                     style={cardEnterDelay(i)}
                   />

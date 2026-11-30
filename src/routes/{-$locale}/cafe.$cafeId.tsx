@@ -155,6 +155,7 @@ function Widgets(): JSX.Element {
           <CafeTitle id={cafe.id} name={cafe.name} address={cafe.description} />
         )}
         <QuickFacts
+          cafeId={cafe.id}
           instagram={cafe.instagram}
           menu={cafe.menu ?? null}
           locations={cafe.locations}
@@ -163,7 +164,7 @@ function Widgets(): JSX.Element {
         />
         <PriceCard price={cafe.price} />
         <AboutCard about={cafe.about} />
-        <LatestUpdatesWidget items={feed} />
+        <LatestUpdatesWidget cafeId={cafe.id} items={feed} />
         <ScoreCard
           overallScore={reviewSummary.overall_score}
           wfcScore={reviewSummary.wfc_score}
@@ -191,7 +192,7 @@ function Widgets(): JSX.Element {
           <CafeTitle id={cafe.id} name={cafe.name} address={cafe.description} />
         )}
         <AboutCard about={cafe.about} />
-        <LatestUpdatesWidget items={feed} />
+        <LatestUpdatesWidget cafeId={cafe.id} items={feed} />
         <ReviewWidget
           key={cafe.id}
           cafeId={cafe.id}
@@ -208,6 +209,7 @@ function Widgets(): JSX.Element {
         className="flex flex-col gap-6 w-full md:w-80 lg:w-100 shrink-0"
       >
         <QuickFacts
+          cafeId={cafe.id}
           instagram={cafe.instagram}
           menu={cafe.menu ?? null}
           locations={cafe.locations}
