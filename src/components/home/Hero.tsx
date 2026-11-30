@@ -12,12 +12,10 @@ export default function Hero() {
       className="
         relative flex min-h-140 w-full justify-center bg-cover bg-center bg-bark
         bg-[url(https://image.bdgcafe.com/homepage.jpg)]
+        dark:bg-[url(https://image.bdgcafe.com/homepage-dark.jpg)]
+        dark:max-md:bg-position-[78%_center]
       "
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 hidden bg-cream/65 dark:block"
-      />
       <div className="relative flex w-full flex-1 flex-col justify-between text-forest md:items-center md:justify-center">
         {ua.isMobile && (
           <BrandLockup
