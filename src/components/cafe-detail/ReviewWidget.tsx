@@ -209,6 +209,7 @@ export default function ReviewWidget({
       >
         {myReview ? (
           <ReviewCard
+            cafeId={cafeId}
             review={myReview}
             own={{ status: myReview.status, onEdit: () => openReview(null) }}
           />
@@ -223,7 +224,7 @@ export default function ReviewWidget({
           </>
         ) : (
           visible.map((review) => (
-            <ReviewCard key={review.id} review={review} />
+            <ReviewCard key={review.id} cafeId={cafeId} review={review} />
           ))
         )}
         {listStatus === 'loadingMore' && (

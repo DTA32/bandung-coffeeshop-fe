@@ -17,6 +17,7 @@ import LocaleLink from '@/components/LocaleLink'
 import { useQuickSearch, optionKey } from '@/components/search/useQuickSearch'
 import type { FilterOptions } from '@/lib/api/filters'
 import type { ExploreSearch, QuickSearchItem } from '@/lib/api/search'
+import { trackEvent } from '@/lib/analytics'
 import { parseRatingIds, parseTags, parseWeather } from '@/lib/explore'
 
 interface SearchBoxProps {
@@ -150,7 +151,7 @@ export default function SearchBox({
     handleKeyDown,
     handleSearch,
     dismiss,
-  } = useQuickSearch(initialQuery)
+  } = useQuickSearch(initialQuery, variant)
 
   const dropdown = isOpen && results.length > 0 && (
     <div
@@ -177,7 +178,18 @@ export default function SearchBox({
                   optionRef={(el) => {
                     itemRefs.current[index] = el
                   }}
-                  onSelect={dismiss}
+                  onSelect={() => {
+                    trackEvent('select_search_result', {
+                      result_type: item.type,
+                      result_id: item.id,
+                      slug: item.slug,
+                      position: index,
+                      search_term: query,
+                      result_count: results.length,
+                      variant,
+                    })
+                    dismiss()
+                  }}
                   search={search}
                 >
                   {TYPE_ICONS[item.type]}

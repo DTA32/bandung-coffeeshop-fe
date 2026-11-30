@@ -20,6 +20,8 @@ import type { UserMarker } from './markers'
 import { cafeIcon, midpointIcon, midpointPulseIcon, userIcon } from './mapIcons'
 import { GeoJSON } from 'react-leaflet/GeoJSON'
 import type { GeoJsonObject } from 'geojson'
+import { trackEvent } from '@/lib/analytics'
+import type { CafeClickSource } from '@/lib/analytics'
 
 const DEFAULT_CENTER: LatLngExpression = [-6.901557664008111, 107.6177579567244]
 
@@ -104,6 +106,9 @@ type Props = {
   // When false, disables all map interactions (pan/zoom/click) — used to render
   // a static preview that an overlay turns into a single click target.
   interactive?: boolean
+  // Analytics: sends select_content with this source on a cafe pin click.
+  // Omitted on the static preview, whose pins aren't clickable.
+  source?: CafeClickSource
 }
 
 export default function MapView({
@@ -123,6 +128,7 @@ export default function MapView({
   focusCenter = null,
   polygon,
   interactive = true,
+  source,
 }: Props) {
   const navigate = useNavigate()
   const router = useRouter()
@@ -222,11 +228,19 @@ export default function MapView({
                 to: '/{-$locale}/cafe/$cafeId',
                 params: { cafeId: c.id, locale: localeParam(locale) },
               }),
-            click: () =>
-              navigate({
+            click: () => {
+              if (source) {
+                trackEvent('select_content', {
+                  content_type: 'cafe',
+                  content_id: c.id,
+                  source,
+                })
+              }
+              void navigate({
                 to: '/{-$locale}/cafe/$cafeId',
                 params: { cafeId: c.id, locale: localeParam(locale) },
-              }),
+              })
+            },
           }}
         >
           <Tooltip

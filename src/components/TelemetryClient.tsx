@@ -1,11 +1,7 @@
 import { useEffect } from 'react'
 import { useRouter } from '@tanstack/react-router'
 
-declare global {
-  interface Window {
-    gtag?: (...args: Array<unknown>) => void
-  }
-}
+// window.gtag's type is declared in @/lib/analytics.
 
 const ERROR_ENDPOINT = '/telemetry/error'
 const NAV_ENDPOINT = '/telemetry/nav'

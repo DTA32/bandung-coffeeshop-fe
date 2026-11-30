@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ClientOnly, useRouteContext } from '@tanstack/react-router'
 import { useLocale, localePrefix } from '@/lib/locale'
 import Toast from '@/components/shared/Toast'
+import { trackEvent } from '@/lib/analytics'
 
 function ShareButtonInternal({
   id,
@@ -21,13 +22,20 @@ function ShareButtonInternal({
   function shareCafe({ cafeId }: { cafeId: string }) {
     const url =
       window.location.origin + localePrefix(locale) + '/cafe/' + cafeId
+    const shareParams = {
+      method: 'clipboard',
+      content_type: 'cafe',
+      item_id: cafeId,
+    } as const
     navigator.clipboard
       .writeText(url)
       .then(() => {
+        trackEvent('share', { ...shareParams, success: true })
         setShowAlert(true)
         setTimeout(() => setShowAlert(false), 2000)
       })
       .catch((err) => {
+        trackEvent('share', { ...shareParams, success: false })
         console.error('Failed to copy URL: ', err)
       })
   }

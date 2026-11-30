@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { trackEvent } from '@/lib/analytics'
+import type { SearchVariant } from '@/lib/analytics'
 import type { QuickSearchItem } from '@/lib/api/search'
 import { quickSearch } from '@/lib/api/search'
 import { LOCATION_SHORT_LABELS } from '@/lib/constants'
@@ -27,7 +29,10 @@ export interface UseQuickSearchReturn {
   dismiss: () => void
 }
 
-export function useQuickSearch(initialQuery: string): UseQuickSearchReturn {
+export function useQuickSearch(
+  initialQuery: string,
+  variant: SearchVariant,
+): UseQuickSearchReturn {
   const navigate = useNavigate()
   const locale = useLocale()
   const listboxId = useId()
@@ -73,6 +78,13 @@ export function useQuickSearch(initialQuery: string): UseQuickSearchReturn {
       timerRef.current = setTimeout(async () => {
         const items = await quickSearch(query, locale)
         if (cancelledRef.current) return
+        // Debounced, so this fires once per settled query, not per keystroke.
+        if (items.length === 0) {
+          trackEvent('search_no_results', {
+            surface: 'quick_search',
+            search_term: query,
+          })
+        }
         setResults(items)
         setIsOpen(items.length > 0)
         setActiveIndex(-1)
@@ -101,6 +113,7 @@ export function useQuickSearch(initialQuery: string): UseQuickSearchReturn {
   }, [])
 
   function handleSearch() {
+    trackEvent('search', { search_term: query.trim(), variant })
     dismiss()
     navigate({
       to: '/{-$locale}/explore',

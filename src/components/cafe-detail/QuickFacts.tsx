@@ -5,9 +5,11 @@ import OpeningHours, { dayHoursText } from './OpeningHours'
 import type { CafeTags, DayHours } from '@/lib/api/cafe'
 import { exploreSplat } from '@/lib/explore'
 import { menuKind } from '@/lib/menu'
+import { trackEvent } from '@/lib/analytics'
 import type { Location } from '@/lib/type'
 
 interface QuickFactsProps {
+  cafeId: string
   instagram: string | null
   menu?: string | null
   locations: Location[]
@@ -40,6 +42,7 @@ function LastLocation({ locations }: { locations: Location[] }) {
 }
 
 export default function QuickFacts({
+  cafeId,
   instagram,
   menu,
   locations,
@@ -67,6 +70,12 @@ export default function QuickFacts({
             <dd className="text-xs font-semibold text-forest text-right m-0">
               <a
                 href={`https://www.instagram.com/${instagram}`}
+                onClick={() =>
+                  trackEvent('click_instagram', {
+                    cafe_id: cafeId,
+                    handle: instagram,
+                  })
+                }
                 className="hover:underline"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -85,6 +94,12 @@ export default function QuickFacts({
               {menuType === 'external' ? (
                 <a
                   href={menu}
+                  onClick={() =>
+                    trackEvent('click_menu', {
+                      cafe_id: cafeId,
+                      menu_type: 'external',
+                    })
+                  }
                   className="hover:underline"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -92,7 +107,16 @@ export default function QuickFacts({
                   {t('cafe.seeMenu')}
                 </a>
               ) : (
-                <a href={menu} className="hover:underline">
+                <a
+                  href={menu}
+                  onClick={() =>
+                    trackEvent('click_menu', {
+                      cafe_id: cafeId,
+                      menu_type: 'internal',
+                    })
+                  }
+                  className="hover:underline"
+                >
                   {t('cafe.seeMenu')}
                 </a>
               )}

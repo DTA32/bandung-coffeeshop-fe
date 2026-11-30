@@ -12,6 +12,7 @@ import { z } from 'zod'
 import { decodeMarker, encodeMarker, randomGreenHex } from '@/components/map'
 import type { UserMarker } from '@/components/map'
 import { DesktopLayout, MobileLayout } from '@/components/meet-in-the-middle'
+import { roundCoord, trackEvent } from '@/lib/analytics'
 import { searchCafes, searchCafeMarkers } from '@/lib/api/search'
 import type { SearchCafesData, CafeMarker } from '@/lib/api/search'
 import { useLocale } from '@/lib/locale'
@@ -237,6 +238,20 @@ function useMeetInTheMiddle() {
       setResults(data)
       if (markerData) setCafeMarkers(markerData)
       setResultsRadiusKm(radiusKm)
+      // A sort change re-runs the search without refetching the pins.
+      const searchParams = {
+        midpoint_lat: roundCoord(midpoint.lat),
+        midpoint_lng: roundCoord(midpoint.lng),
+        marker_count: markers.length,
+        radius_km: radiusKm,
+        sort: sortValue,
+        result_count: data.total,
+        trigger: refetchMarkers ? 'search' : 'sort',
+      } as const
+      trackEvent('mitm_search', searchParams)
+      if (data.total === 0) {
+        trackEvent('search_no_results', { surface: 'mitm', ...searchParams })
+      }
     } catch (e) {
       if (id !== requestIdRef.current) return
       console.log(e)
