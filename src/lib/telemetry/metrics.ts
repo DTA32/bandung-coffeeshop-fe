@@ -47,17 +47,43 @@ export function recordHttp({
   httpRequestDuration.observe(labels, durationMs / 1000)
 }
 
-// Collapse high-cardinality path segments (ids, slugs, hashes) so the `route`
-// label stays bounded — otherwise every cafe id would spawn a new time series.
+// The `route` label must come from a fixed set, never the raw path: every distinct
+// value is a new series (x11 with the histogram buckets) that prom-client keeps in
+// memory for the life of the process. Explore slugs, cafe ids, hashed assets and bot
+// probes (/wp-admin/...) are all unbounded, so map each pathname onto its TanStack
+// route template (see fullPaths in routeTree.gen.ts) and send everything else to
+// `unmatched`. Keep this list in step with src/routes.
+const STATIC_ROUTES = new Set([
+  '/sitemap.xml',
+  '/health',
+  '/metrics',
+  '/ready',
+  '/telemetry/error',
+  '/telemetry/nav',
+  '/telemetry/vitals',
+])
+
+const LOCALE_ROUTES = new Set([
+  '/about',
+  '/closed-cafes',
+  '/meet-in-the-middle',
+  '/privacy-policy',
+])
+
 export function normalizeRoute(pathname: string): string {
-  const trimmed = pathname.replace(/\/+$/, '')
-  if (trimmed === '') return '/'
-  return trimmed
-    .split('/')
-    .map((seg) =>
-      /^[0-9]+$/.test(seg) || /^[0-9a-f-]{12,}$/i.test(seg) ? ':id' : seg,
-    )
-    .join('/')
+  const path = pathname.replace(/\/+$/, '') || '/'
+  if (STATIC_ROUTES.has(path)) return path
+  if (path.startsWith('/assets/')) return '/assets/*'
+
+  // `{-$locale}` is optional: English is under /en, Indonesian is the bare path.
+  const rest =
+    path === '/en' ? '/' : path.startsWith('/en/') ? path.slice(3) : path
+  if (rest === '/') return '/{-$locale}/'
+  if (LOCALE_ROUTES.has(rest)) return `/{-$locale}${rest}`
+  if (rest === '/explore') return '/{-$locale}/explore/'
+  if (rest.startsWith('/explore/')) return '/{-$locale}/explore/$'
+  if (/^\/cafe\/[^/]+$/.test(rest)) return '/{-$locale}/cafe/$cafeId'
+  return 'unmatched'
 }
 
 export async function renderMetrics(): Promise<{
