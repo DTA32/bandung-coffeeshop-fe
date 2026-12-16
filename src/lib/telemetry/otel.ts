@@ -47,6 +47,11 @@ function getTracer(): Tracer | null {
     resource,
     spanProcessors: [new BatchSpanProcessor({ exporter })],
   })
+  // server.ts calls this on SIGTERM, after draining requests, so the last
+  // batch of spans is exported instead of lost.
+  ;(globalThis as Record<symbol, unknown>)[
+    Symbol.for('bdgcafe.telemetry.shutdown')
+  ] = () => provider.shutdown()
   tracer = provider.getTracer(SERVICE_NAME)
   return tracer
 }

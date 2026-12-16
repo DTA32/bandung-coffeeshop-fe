@@ -163,7 +163,8 @@ endpoints; they are unauthenticated by design (gated at the router/proxy level).
 `server.ts` is a Bun production server: it preloads small static assets into memory (with ETag + gzip), serves
 large/filtered ones on-demand, and falls back to the TanStack Start handler for everything else. Run it with
 `bun run start` after `bun run build`. Behavior is tuned via `ASSET_PRELOAD_*` env vars (documented at the top of the
-file).
+file). On SIGTERM/SIGINT it shuts down gracefully: stops accepting connections, drains in-flight requests (up to 20s,
+then force-closes), flushes pending trace spans through a hook `otel.ts` registers on `globalThis`, and exits.
 
 ### Styling
 
