@@ -6,6 +6,7 @@ import {
 } from '@/lib/telemetry/context'
 import { logger } from '@/lib/telemetry/logger'
 import { normalizeRoute, recordHttp } from '@/lib/telemetry/metrics'
+import { endSpan, startServerSpan } from '@/lib/telemetry/otel'
 
 // Infra paths polled frequently by load balancers / Prometheus. Still served,
 // but skipped for access logs + metrics so they don't drown the real signal.
@@ -20,13 +21,21 @@ const SILENT_PATHS = new Set([
 
 const requestLogger = createMiddleware().server(async ({ request, next }) => {
   const { pathname } = new URL(request.url)
-  // Continue an inbound distributed trace, or start a fresh one.
-  const ctx = traceContextFromHeader(request.headers.get('traceparent'))
+  const route = normalizeRoute(pathname)
+  const silent = SILENT_PATHS.has(pathname)
+  // Continue an inbound distributed trace, or start a fresh one. With tracing
+  // on, this request gets a server span (infra paths don't).
+  const inbound = traceContextFromHeader(request.headers.get('traceparent'))
+  const ctx = silent
+    ? inbound
+    : startServerSpan(`${request.method} ${route}`, inbound, {
+        'http.request.method': request.method,
+        'http.route': route,
+        'url.path': pathname,
+      })
 
   return runWithContext(ctx, async () => {
     const start = performance.now()
-    const route = normalizeRoute(pathname)
-    const silent = SILENT_PATHS.has(pathname)
 
     try {
       const result = await next()
@@ -36,6 +45,7 @@ const requestLogger = createMiddleware().server(async ({ request, next }) => {
       // Echo trace context so clients/proxies can correlate this request.
       result.response.headers.set('traceparent', formatTraceparent(ctx))
 
+      endSpan(ctx.span, { status })
       if (!silent) {
         recordHttp({ method: request.method, route, status, durationMs })
         logger.info('http_request', {
@@ -51,6 +61,7 @@ const requestLogger = createMiddleware().server(async ({ request, next }) => {
       return result
     } catch (error) {
       const durationMs = Math.round(performance.now() - start)
+      endSpan(ctx.span, { error })
       if (!silent) {
         recordHttp({ method: request.method, route, status: 500, durationMs })
       }

@@ -10,6 +10,16 @@ export const apiBase = createIsomorphicFn()
 
 // The session cookie only exists in the browser, so only client requests send
 // credentials; SSR fetches stay anonymous.
+// SSR calls go through tracedFetch (client span + traceparent, so the BE's
+// spans join the request's trace); the browser uses plain fetch. Imported
+// lazily so the OTel/AsyncLocalStorage code stays out of the client bundle.
+const doFetch = createIsomorphicFn()
+  .server(async (url: string, init: RequestInit): Promise<Response> => {
+    const { tracedFetch } = await import('@/lib/telemetry/tracing')
+    return tracedFetch(url, init)
+  })
+  .client((url: string, init: RequestInit) => fetch(url, init))
+
 const apiCredentials = createIsomorphicFn()
   .server((): RequestCredentials | undefined => undefined)
   .client((): RequestCredentials | undefined => 'include')
@@ -35,7 +45,7 @@ export function apiFetch(
 ): Promise<Response> {
   const query = params?.toString()
   const url = `${apiBase()}${path}${query ? `?${query}` : ''}`
-  return fetch(url, {
+  return doFetch(url, {
     credentials: apiCredentials(),
     ...init,
     headers: { ...langHeaders(lang), ...headers },

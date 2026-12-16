@@ -145,8 +145,18 @@ cafés stay listed.
 Telemetry lives in `src/lib/telemetry/` (`logger`, `metrics` (Prometheus via `prom-client`), `tracing`, `otel`,
 `context`, `webVitals`) and the request-logging middleware in `src/lib/middleware.ts` (continues/starts a distributed
 trace, records HTTP metrics, skips noisy infra paths). The `(monitoring)` and `telemetry` routes are the sinks/scrape
-endpoints. This stack is a **dormant, self-hosted seam**: endpoints are unauthenticated by design (gate at the
-router/proxy level), and OTel is prepared but not active. Excluded from test coverage.
+endpoints; they are unauthenticated by design (gated at the router/proxy level). Excluded from test coverage.
+
+- **Metrics:** the `route` label of `http_*` metrics is always a route template from `normalizeRoute()` in `metrics.ts`
+  (or `unmatched`), never the raw path — every distinct value is a new series kept in memory. Add new routes there.
+- **Tracing (OpenTelemetry, server only):** on when `OTEL_EXPORTER_OTLP_ENDPOINT` is set (OTLP/HTTP; in the cluster,
+  Alloy → Tempo). Spans are created by hand in `otel.ts`, not with `auto-instrumentations-node`, which doesn't work on
+  Bun. The middleware opens a server span per request (continuing an inbound `traceparent`); `withSpan()` opens child
+  spans; SSR calls through `apiFetch` go via `tracedFetch()`, which adds a client span and sends `traceparent` so the
+  backend's spans join the same trace. Browser requests never send `traceparent` (it would need a CORS preflight). The
+  active span lives in the request's AsyncLocalStorage context (`context.ts`), and log lines carry its
+  `trace_id`/`span_id`, which Grafana links to Tempo. Service name `bandung-coffeeshop-fe`, overridable with
+  `OTEL_SERVICE_NAME`; `OTEL_RESOURCE_ATTRIBUTES` is read too.
 
 ### Production server
 
