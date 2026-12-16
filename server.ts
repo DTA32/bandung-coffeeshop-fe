@@ -547,6 +547,44 @@ async function initializeServer() {
   })
 
   log.success(`Server listening on http://localhost:${String(server.port)}`)
+
+  // Graceful shutdown: on SIGTERM (a rollout or node drain) stop accepting
+  // connections and let in-flight requests finish, then flush pending trace
+  // spans and exit. The drain is capped to fit the pod's 30s grace period
+  // after its 5s preStop sleep; whatever is still open then gets cut.
+  let shuttingDown = false
+  const shutdown = async (signal: string) => {
+    if (shuttingDown) process.exit(1) // second signal: stop right away
+    shuttingDown = true
+    log.info(`${signal} received, draining in-flight requests`)
+    const drained = await Promise.race([
+      server.stop().then(() => true),
+      new Promise<false>((resolve) => setTimeout(() => resolve(false), 20_000)),
+    ])
+    if (!drained) {
+      log.warning('Drain timed out, closing remaining connections')
+      await server.stop(true)
+    }
+    await flushTelemetry()
+    log.info('Server stopped')
+    process.exit(0)
+  }
+  process.on('SIGTERM', () => void shutdown('SIGTERM'))
+  process.on('SIGINT', () => void shutdown('SIGINT'))
+}
+
+// The app bundle registers its tracer's shutdown under this symbol (see
+// src/lib/telemetry/otel.ts); server.ts loads that bundle separately, so this
+// is the only way to reach it. Bounded so a stuck exporter can't block exit.
+async function flushTelemetry() {
+  const flush = (globalThis as Record<symbol, unknown>)[
+    Symbol.for('bdgcafe.telemetry.shutdown')
+  ] as (() => Promise<void>) | undefined
+  if (!flush) return
+  await Promise.race([
+    flush().catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 3_000)),
+  ])
 }
 
 // Initialize the server

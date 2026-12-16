@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import type { Span } from '@opentelemetry/api'
 
 // Built on W3C Trace Context (https://www.w3.org/TR/trace-context/).
 
@@ -6,6 +7,10 @@ export interface RequestContext {
   traceId: string
   spanId: string
   sampled: boolean
+  // The caller's span id from an inbound traceparent, if any.
+  parentSpanId?: string
+  // The active OpenTelemetry span when tracing is on (see ./otel.ts).
+  span?: Span
 }
 
 const storage = new AsyncLocalStorage<RequestContext>()
@@ -31,12 +36,13 @@ export function traceContextFromHeader(header: string | null): RequestContext {
   if (!header) return newTraceContext()
   const match = TRACEPARENT_RE.exec(header.trim())
   if (!match) return newTraceContext()
-  const [, traceId, , flags] = match
+  const [, traceId, parentSpanId, flags] = match
   // All-zero trace id is invalid per spec → treat as no context.
   if (/^0+$/.test(traceId)) return newTraceContext()
   return {
     traceId,
     spanId: randomHex(8),
+    parentSpanId,
     sampled: (Number.parseInt(flags, 16) & 0x01) === 0x01,
   }
 }
