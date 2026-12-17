@@ -212,9 +212,9 @@ export default function AboutEN() {
       <div className="flex flex-col gap-3">
         <h2 className="font-semibold">Say hello</h2>
         <p className="text-bark">
-          BDGCafé is an independent project, made with care in Bandung. Found a
-          café that deserves a spot, or noticed something wrong? I&apos;d love
-          to hear from you at{' '}
+          BDGCafé is an independent project, made with care in Bandung (and
+          Jakarta). Found a café that deserves a spot, or noticed something
+          wrong? I&apos;d love to hear from you at{' '}
           <a
             href="mailto:contact@bdgcafe.com"
             className="font-medium underline underline-offset-2"

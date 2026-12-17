@@ -214,8 +214,8 @@ export default function AboutID() {
         <h2 className="font-semibold">Terakhir, aku pengen denger dari kamu</h2>
         <p className="text-bark">
           BDGCafé adalah proyek independen, dibuat dengan penuh perhatian di
-          Bandung. Nemuin kafe yang layak dapet tempat di sini, atau nemu
-          sesuatu yang salah? Aku ingin mendengar dari kamu di{' '}
+          Bandung (dan Jakarta). Nemuin kafe yang layak dapet tempat di sini,
+          atau nemu sesuatu yang salah? Aku ingin mendengar dari kamu di{' '}
           <a
             href="mailto:contact@bdgcafe.com"
             className="font-medium underline underline-offset-2"
