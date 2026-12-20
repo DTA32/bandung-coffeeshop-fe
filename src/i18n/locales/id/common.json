@@ -307,7 +307,8 @@
     "viewImage": "Lihat foto {{number}}",
     "detailsRegion": "Detail kafe",
     "statusBannerTitle": "Kafe ini {{status}}.",
-    "statusBannerBody": "Eksplor kafe lain di sekitarnya di bawah ini",
+    "statusBannerBody": "Eksplor kafe lain di sekitarnya",
+    "statusBannerLink": "di bawah",
     "similarRating": "Eksplor kafe lain dengan {{type}} {{name}}",
     "statusLabel": {
       "closed": "tutup"

@@ -249,7 +249,12 @@ function CafeStatusBanner({ status }: { status: string }) {
               }),
             })}
           </p>
-          <p className="text-sm">{t('cafe.statusBannerBody')}</p>
+          <p className="text-sm">
+            {t('cafe.statusBannerBody')}
+            <a href="#nearby-cafes" className="underline ml-1 hover:underline-offset-2">
+              {t('cafe.statusBannerLink')}
+            </a>
+          </p>
         </div>
       </div>
     </div>

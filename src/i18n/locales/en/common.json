@@ -312,7 +312,8 @@
     "viewImage": "View image {{number}}",
     "detailsRegion": "Cafe details",
     "statusBannerTitle": "This cafe is {{status}}.",
-    "statusBannerBody": "Explore other cafes nearby below",
+    "statusBannerBody": "Explore other cafes nearby",
+    "statusBannerLink": "below",
     "similarRating": "Explore other cafe with {{name}} {{type}}",
     "statusLabel": {
       "closed": "closed"
